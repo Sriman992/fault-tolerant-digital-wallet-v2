@@ -1,0 +1,25 @@
+spring.application.name=SOAproject-transaction-service
+
+# Server
+server.port=8083
+
+# PostgreSQL Database
+spring.datasource.url=jdbc:postgresql://localhost:5432/transaction_db
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# JPA / Hibernate
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+
+# Eureka Client
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+eureka.client.register-with-eureka=true
+eureka.client.fetch-registry=true
+
+eureka.instance.prefer-ip-address=true
+
+# Internal Service Authentication
+wallet.internal.service-secret=${WALLET_INTERNAL_SERVICE_SECRET}
