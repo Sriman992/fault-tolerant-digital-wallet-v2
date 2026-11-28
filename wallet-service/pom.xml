@@ -59,6 +59,14 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        
+<!-- H2 In-Memory Database for Integration Testing -->
+<dependency>
+    <groupId>com.h2database</groupId>
+    <artifactId>h2</artifactId>
+    <scope>test</scope>
+</dependency>
+
         <!-- Spring Security -->
 <dependency>
     <groupId>org.springframework.boot</groupId>

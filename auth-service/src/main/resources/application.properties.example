@@ -16,6 +16,7 @@ server.port=8081
 # JWT
 jwt.secret=${JWT_SECRET}
 jwt.expiration=3600000
+jwt.secret=test-secret-key-for-junit-testing-only-12345678901234567890
 
 # Eureka Client
 eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
