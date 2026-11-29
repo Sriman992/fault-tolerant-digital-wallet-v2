@@ -1,0 +1,4 @@
+services:
+  eureka-server:
+    ports:
+      - "127.0.0.1:${EUREKA_ADMIN_HOST_PORT:-8761}:8761"

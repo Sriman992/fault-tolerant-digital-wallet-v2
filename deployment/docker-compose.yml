@@ -1,0 +1,146 @@
+name: microservices-deployment
+
+services:
+  postgresdb:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in deployment/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deployment/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/00-init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  eureka-server:
+    image: ${DOCKERHUB_USERNAME:-sriman992}/wallet-eureka-server:v1
+    environment:
+      SERVER_PORT: "8761"
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  auth-service:
+    image: ${DOCKERHUB_USERNAME:-sriman992}/wallet-auth-service:v1
+    environment:
+      SERVER_PORT: "8081"
+      DB_HOST: postgresdb
+      DB_PORT: "5432"
+      DB_NAME: auth_db
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deployment/.env}
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_SHOW_SQL: "false"
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  wallet-service:
+    image: ${DOCKERHUB_USERNAME:-sriman992}/wallet-wallet-service:v1
+    environment:
+      SERVER_PORT: "8082"
+      DB_HOST: postgresdb
+      DB_PORT: "5432"
+      DB_NAME: wallet_db
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deployment/.env}
+      WALLET_INTERNAL_SERVICE_SECRET: ${WALLET_INTERNAL_SERVICE_SECRET:?Set WALLET_INTERNAL_SERVICE_SECRET in deployment/.env}
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_SHOW_SQL: "false"
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  transaction-service:
+    image: ${DOCKERHUB_USERNAME:-sriman992}/wallet-transaction-service:v1
+    environment:
+      SERVER_PORT: "8083"
+      DB_HOST: postgresdb
+      DB_PORT: "5432"
+      DB_NAME: transaction_db
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      WALLET_INTERNAL_SERVICE_SECRET: ${WALLET_INTERNAL_SERVICE_SECRET:?Set WALLET_INTERNAL_SERVICE_SECRET in deployment/.env}
+      WALLET_SERVICE_NAME: SOAPROJECT-WALLET-SERVICE
+      LEDGER_SERVICE_NAME: LEDGER-SERVICE
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_SHOW_SQL: "false"
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  ledger-service:
+    image: ${DOCKERHUB_USERNAME:-sriman992}/wallet-ledger-service:v1
+    environment:
+      SERVER_PORT: "8084"
+      DB_HOST: postgresdb
+      DB_PORT: "5432"
+      DB_NAME: ledger_db
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_SHOW_SQL: "false"
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  api-gateway:
+    image: ${DOCKERHUB_USERNAME:-sriman992}/wallet-api-gateway:v1
+    environment:
+      SERVER_PORT: "8080"
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      AUTH_SERVICE_NAME: SOAPROJECT-AUTH-SERVICE
+      WALLET_SERVICE_NAME: SOAPROJECT-WALLET-SERVICE
+      TRANSACTION_SERVICE_NAME: SOAPROJECT-TRANSACTION-SERVICE
+      LEDGER_SERVICE_NAME: LEDGER-SERVICE
+    depends_on:
+      eureka-server:
+        condition: service_started
+    ports:
+      - "${GATEWAY_BIND_ADDRESS:-0.0.0.0}:${GATEWAY_HOST_PORT:-8080}:8080"
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+networks:
+  microservices-network:
+    name: microservices-network
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: postgres_data
