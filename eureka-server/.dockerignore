@@ -1,3 +1,8 @@
 **
 !target/
 !target/*.jar
+.git
+.gitignore
+target/
+.idea/
+.vscode/
